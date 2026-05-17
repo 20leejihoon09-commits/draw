@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>랜덤 단어 카드 뽑기</title>
+    <style>
+        /* 눈이 편안한 부드러운 배경색 (웜그레이 & 파스텔 톤) */
+        body {
+            background-color: #F4F5F7; 
+            color: #333333;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 메인 컨테이너 */
+        .container {
+            background: #FFFFFF;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); /* 부드러운 그림자 */
+            width: 100%;
+            max-width: 700px;
+            transition: all 0.3s ease;
+        }
+
+        /* 상단 헤더 (모드 전환) */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #EDEEF0;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+        
+        h2 { margin: 0; font-size: 24px; color: #2C3E50; }
+
+        /* 버튼 기본 스타일 */
+        button {
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        /* 모드 전환 버튼 */
+        .mode-btn {
+            background-color: #E2E8F0;
+            color: #4A5568;
+            font-size: 14px;
+        }
+        .mode-btn:hover { background-color: #CBD5E0; }
+
+        /* 관리자 모드 섹션 */
+        #admin-section { display: none; } /* 기본은 사용자 모드 */
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #E2E8F0;
+            border-radius: 12px;
+            resize: none;
+            font-size: 16px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        textarea:focus { border-color: #4299E1; }
+        .save-btn { background-color: #4299E1; color: white; width: 100%; }
+        .save-btn:hover { background-color: #3182CE; }
+
+        /* 사용자 모드 섹션 */
+        #user-section { text-align: center; }
+        .draw-btn {
+            background-color: #48BB78;
+            color: white;
+            font-size: 20px;
+            padding: 15px 40px;
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+        }
+        .draw-btn:hover {
+            background-color: #38A169;
+            transform: translateY(-2px);
+        }
+        .draw-btn:active { transform: translateY(1px); }
+
+        /* 카드 출력 영역 */
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            min-height: 100px; /* 카드가 없을 때도 공간 유지 */
+        }
+
+        /* 개별 단어 카드 */
+        .word-card {
+            background: #FFFFFF;
+            border: 2px solid #48BB78;
+            border-radius: 12px;
+            padding: 20px 30px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #2F855A;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* 쫀득한 등장 애니메이션 */
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2 id="mode-title">사용자 모드 🎮</h2>
+            <button class="mode-btn" onclick="toggleMode()">관리자 모드로 전환</button>
+        </div>
+
+        <!-- 1. 관리자 모드 -->
+        <div id="admin-section">
+            <p style="color: #718096; margin-top: 0;">단어를 <b>','(쉼표)</b>로 구분하여 입력하세요. (최대 200개)</p>
+            <textarea id="word-input" placeholder="예: 인공지능, 자바스크립트, 웹개발, 코딩, 아이디어..."></textarea>
+            <button class="save-btn" onclick="saveWords()">단어 카드 저장하기 💾</button>
+        </div>
+
+        <!-- 2. 사용자 모드 -->
+        <div id="user-section">
+            <button class="draw-btn" onclick="drawWords()">단어 5개 뽑기 🎲</button>
+            <div class="cards-container" id="cards-display">
+                <!-- 뽑힌 카드가 이곳에 마법처럼 나타납니다 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 로컬 스토리지에서 단어 리스트를 불러옵니다. 없으면 기본값 제공!
+        let wordList = [];
+        const storedWords = localStorage.getItem('myWordDatabase');
+        
+        if (storedWords) {
+            wordList = JSON.parse(storedWords);
+        } else {
+            wordList = ['환영합니다', '관리자', '모드에서', '단어를', '추가해주세요'];
+        }
+
+        let isAdminMode = false;
+
+        // 모드 전환 로직
+        function toggleMode() {
+            isAdminMode = !isAdminMode;
+            const adminSec = document.getElementById('admin-section');
+            const userSec = document.getElementById('user-section');
+            const modeTitle = document.getElementById('mode-title');
+            const modeBtn = document.querySelector('.mode-btn');
+
+            if (isAdminMode) {
+                // 관리자 모드 켜기
+                adminSec.style.display = 'block';
+                userSec.style.display = 'none';
+                modeTitle.innerText = '관리자 모드 ⚙️';
+                modeBtn.innerText = '사용자 모드로 돌아가기';
+                
+                // 기존 저장된 단어를 텍스트 박스에 예쁘게 불러오기
+                document.getElementById('word-input').value = wordList.join(', ');
+            } else {
+                // 사용자 모드 켜기
+                adminSec.style.display = 'none';
+                userSec.style.display = 'block';
+                modeTitle.innerText = '사용자 모드 🎮';
+                modeBtn.innerText = '관리자 모드로 전환';
+                
+                // 돌아올 때 화면 깔끔하게 정리
+                document.getElementById('cards-display').innerHTML = '';
+            }
+        }
+
+        // 단어 저장 로직 (알고리즘 1번 & 2번)
+        function saveWords() {
+            const rawInput = document.getElementById('word-input').value;
+            
+            // 쉼표로 나누고, 앞뒤 공백 없애고, 빈칸은 걸러내는 3단 콤보
+            let parsedWords = rawInput.split(',')
+                                      .map(word => word.trim())
+                                      .filter(word => word !== '');
+
+            // 200개 초과 방지 알고리즘
+            if (parsedWords.length > 200) {
+                alert(`입력하신 단어가 ${parsedWords.length}개입니다! 200개까지만 저장되도록 싹둑 자를게요. ✂️`);
+                parsedWords = parsedWords.slice(0, 200);
+            }
+
+            if (parsedWords.length < 5) {
+                alert('단어가 5개 미만이면 뽑을 때 카드가 모자랄 수 있어요. 더 입력해주시면 좋아요!');
+            }
+
+            wordList = parsedWords;
+            localStorage.setItem('myWordDatabase', JSON.stringify(wordList));
+            
+            alert('성공적으로 저장되었습니다! 🎉 사용자 모드에서 뽑아보세요.');
+        }
+
+        // 뽑기 로직 (알고리즘 3번 & 4번)
+        function drawWords() {
+            const display = document.getElementById('cards-display');
+            display.innerHTML = ''; // 이전 뽑기 기록 지우기 (계속해서 뽑기 가능!)
+
+            if (wordList.length === 0) {
+                alert('앗, 저장된 단어가 없어요! 관리자 모드에서 단어를 채워주세요.');
+                return;
+            }
+
+            // 배열 섞기 (피셔-예이츠 알고리즘의 심플 버전)
+            const shuffled = [...wordList].sort(() => 0.5 - Math.random());
+            
+            // 최대 5개 뽑기 (저장된 단어가 5개 미만이면 있는 만큼만 뽑습니다)
+            const drawCount = Math.min(5, shuffled.length);
+            const selectedWords = shuffled.slice(0, drawCount);
+
+            // 화면에 렌더링
+            selectedWords.forEach(word => {
+                const card = document.createElement('div');
+                card.className = 'word-card';
+                card.innerText = word;
+                display.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
