@@ -129,7 +129,7 @@
 
     <div class="container">
         <div class="header">
-            <h2 id="mode-title">사용자 모드 🎮</h2>
+            <h2 id="mode-title">사용자 모드 </h2>
             <button class="mode-btn" onclick="toggleMode()">관리자 모드로 전환</button>
         </div>
 
@@ -137,12 +137,12 @@
         <div id="admin-section">
             <p style="color: #718096; margin-top: 0;">단어를 <b>','(쉼표)</b>로 구분하여 입력하세요. (최대 200개)</p>
             <textarea id="word-input" placeholder="예: 인공지능, 자바스크립트, 웹개발, 코딩, 아이디어..."></textarea>
-            <button class="save-btn" onclick="saveWords()">단어 카드 저장하기 💾</button>
+            <button class="save-btn" onclick="saveWords()">단어 카드 저장하기 </button>
         </div>
 
         <!-- 2. 사용자 모드 -->
         <div id="user-section">
-            <button class="draw-btn" onclick="drawWords()">단어 5개 뽑기 🎲</button>
+            <button class="draw-btn" onclick="drawWords()">단어 5개 뽑기 </button>
             <div class="cards-container" id="cards-display">
                 <!-- 뽑힌 카드가 이곳에 마법처럼 나타납니다 -->
             </div>
@@ -154,6 +154,9 @@
         let wordList = [];
         const storedWords = localStorage.getItem('myWordDatabase');
         
+        // 관리자 비밀번호 상수 설정
+        const ADMIN_PASSWORD = "27182818284";
+        
         if (storedWords) {
             wordList = JSON.parse(storedWords);
         } else {
@@ -162,8 +165,19 @@
 
         let isAdminMode = false;
 
-        // 모드 전환 로직
+        // 모드 전환 로직 (+ 비밀번호 검증)
         function toggleMode() {
+            // 사용자 모드 -> 관리자 모드로 갈 때만 비밀번호 검사
+            if (!isAdminMode) {
+                const enteredPassword = prompt("관리자 비밀번호를 입력하세요 ");
+                
+                // 취소를 누르거나 비밀번호가 틀린 경우
+                if (enteredPassword !== ADMIN_PASSWORD) {
+                    alert("비밀번호가 일치하지 않습니다. 접근 거부! ");
+                    return; // 함수를 여기서 종료하여 모드 전환을 막습니다.
+                }
+            }
+
             isAdminMode = !isAdminMode;
             const adminSec = document.getElementById('admin-section');
             const userSec = document.getElementById('user-section');
@@ -174,7 +188,7 @@
                 // 관리자 모드 켜기
                 adminSec.style.display = 'block';
                 userSec.style.display = 'none';
-                modeTitle.innerText = '관리자 모드 ⚙️';
+                modeTitle.innerText = '관리자 모드 ';
                 modeBtn.innerText = '사용자 모드로 돌아가기';
                 
                 // 기존 저장된 단어를 텍스트 박스에 예쁘게 불러오기
@@ -183,7 +197,7 @@
                 // 사용자 모드 켜기
                 adminSec.style.display = 'none';
                 userSec.style.display = 'block';
-                modeTitle.innerText = '사용자 모드 🎮';
+                modeTitle.innerText = '사용자 모드 ';
                 modeBtn.innerText = '관리자 모드로 전환';
                 
                 // 돌아올 때 화면 깔끔하게 정리
@@ -191,7 +205,7 @@
             }
         }
 
-        // 단어 저장 로직 (알고리즘 1번 & 2번)
+        // 단어 저장 로직
         function saveWords() {
             const rawInput = document.getElementById('word-input').value;
             
@@ -202,7 +216,7 @@
 
             // 200개 초과 방지 알고리즘
             if (parsedWords.length > 200) {
-                alert(`입력하신 단어가 ${parsedWords.length}개입니다! 200개까지만 저장되도록 싹둑 자를게요. ✂️`);
+                alert(`입력하신 단어가 ${parsedWords.length}개입니다! 200개까지만 저장되도록 싹둑 자를게요. `);
                 parsedWords = parsedWords.slice(0, 200);
             }
 
@@ -213,13 +227,13 @@
             wordList = parsedWords;
             localStorage.setItem('myWordDatabase', JSON.stringify(wordList));
             
-            alert('성공적으로 저장되었습니다! 🎉 사용자 모드에서 뽑아보세요.');
+            alert('성공적으로 저장되었습니다!  사용자 모드에서 뽑아보세요.');
         }
 
-        // 뽑기 로직 (알고리즘 3번 & 4번)
+        // 뽑기 로직
         function drawWords() {
             const display = document.getElementById('cards-display');
-            display.innerHTML = ''; // 이전 뽑기 기록 지우기 (계속해서 뽑기 가능!)
+            display.innerHTML = ''; // 이전 뽑기 기록 지우기 
 
             if (wordList.length === 0) {
                 alert('앗, 저장된 단어가 없어요! 관리자 모드에서 단어를 채워주세요.');
@@ -229,7 +243,7 @@
             // 배열 섞기 (피셔-예이츠 알고리즘의 심플 버전)
             const shuffled = [...wordList].sort(() => 0.5 - Math.random());
             
-            // 최대 5개 뽑기 (저장된 단어가 5개 미만이면 있는 만큼만 뽑습니다)
+            // 최대 5개 뽑기 
             const drawCount = Math.min(5, shuffled.length);
             const selectedWords = shuffled.slice(0, drawCount);
 
